@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 
 export async function GET() {
-  const auth = await requireRole(["OWNER", "MANAGER", "OPERATOR", "FARMER"]);
+  const auth = await requireRole(["OWNER", "MANAGER", "OPERATOR", "MECHANIC", "FARMER"]);
   if (auth instanceof NextResponse) return auth;
 
   const db = getDb();
@@ -17,7 +17,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
-  const auth = await requireRole(["OWNER", "MANAGER", "OPERATOR", "FARMER"]);
+  const auth = await requireRole(["OWNER", "MANAGER", "OPERATOR", "MECHANIC", "FARMER"]);
   if (auth instanceof NextResponse) return auth;
 
   const body = await req.json() as { id?: number; markAll?: boolean };

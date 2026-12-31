@@ -17,7 +17,7 @@ const substituteSchema = z.discriminatedUnion("action", [
     hours_worked_outgoing: z.coerce.number().min(0).max(24).optional().default(0),
     current_meter: z.coerce.number().min(0).optional().nullable(),
     handover_notes: z.string().trim().optional().default(""),
-    mark_outgoing_status: z.enum(["AVAILABLE", "ON_LEAVE"]).optional().default("ON_LEAVE"),
+    mark_outgoing_status: z.enum(["AVAILABLE", "LEAVE", "ON_LEAVE"]).optional().default("LEAVE"),
   }),
 ]);
 
@@ -181,8 +181,9 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
       db.prepare("UPDATE operator_allocations SET status = 'RELEASED' WHERE booking_id = ? AND status = 'ACTIVE'").run(
         job.booking_id
       );
+      const outgoingStatus = d.mark_outgoing_status === "AVAILABLE" ? "AVAILABLE" : "LEAVE";
       db.prepare("UPDATE operators SET status = ? WHERE id = ?").run(
-        d.mark_outgoing_status,
+        outgoingStatus,
         job.operator_id
       );
 
@@ -191,7 +192,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
         INSERT INTO operator_allocations (booking_id, operator_id, scheduled_date, status, allocated_by)
         VALUES (?, ?, ?, 'ACTIVE', ?)
       `).run(job.booking_id, subOp.id, job.preferred_date, auth.userId);
-      db.prepare("UPDATE operators SET status = 'BUSY' WHERE id = ?").run(subOp.id);
+      db.prepare("UPDATE operators SET status = 'ON_JOB' WHERE id = ?").run(subOp.id);
 
       // Tag handover cleanly on job_executions
       const handoverTag = `[HANDOVER: ${job.operator_name} → ${subOp.name} | hrs=${d.hours_worked_outgoing} | meter=${d.current_meter ?? ""}${d.handover_notes ? ` | note=${d.handover_notes}` : ""}]`;

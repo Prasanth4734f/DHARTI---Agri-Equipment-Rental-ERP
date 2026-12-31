@@ -129,6 +129,45 @@ export const EQUIPMENT_IMAGES: Record<string, string> = {
   HERO: "/images/hero-farm.jpg",
 };
 
+export function getEquipmentImage(
+  name?: string | null,
+  model?: string | null,
+  categoryCode?: string | null
+): string {
+  const text = `${name || ""} ${model || ""}`.toLowerCase();
+  if (text.includes("sonalika")) return "/images/equipment/sonalika-tractor.jpg";
+  if (text.includes("mahindra")) return "/images/equipment/mahindra-tractor.jpg";
+  if (text.includes("swaraj")) return "/images/equipment/swaraj-tractor.jpg";
+  if (text.includes("john deere")) return "/images/equipment/john-deere-tractor.jpg";
+  if (text.includes("massey ferguson") || text.includes("massey")) return "/images/equipment/massey-ferguson-tractor.jpg";
+  if (text.includes("battery sprayer") || text.includes("sprayer")) return EQUIPMENT_IMAGES.BATTERY_SPRAYER;
+  if (text.includes("water pump") || text.includes("pump")) return EQUIPMENT_IMAGES.WATER_PUMP;
+  if (text.includes("power weeder") || text.includes("weeder")) return EQUIPMENT_IMAGES.POWER_WEEDER;
+  if (text.includes("brush cutter") || text.includes("cutter")) return EQUIPMENT_IMAGES.BRUSH_CUTTER;
+  if (text.includes("seed drill")) return EQUIPMENT_IMAGES.SEED_DRILL;
+  if (text.includes("harvester")) return EQUIPMENT_IMAGES.HARVESTER;
+  if (text.includes("straw reaper") || text.includes("reaper")) return EQUIPMENT_IMAGES.STRAW_REAPER;
+  if (categoryCode && EQUIPMENT_IMAGES[categoryCode]) return EQUIPMENT_IMAGES[categoryCode];
+  return EQUIPMENT_IMAGES.TRACTOR;
+}
+
+export function getEquipmentShortCode(
+  name?: string | null,
+  model?: string | null,
+  assetCode?: string | null
+): string {
+  const text = `${name || ""} ${model || ""}`.toLowerCase();
+  if (text.includes("mahindra")) return text.includes("555") ? "MAH55" : "MAH32";
+  if (text.includes("sonalika")) return "SON50";
+  if (text.includes("swaraj")) return text.includes("855") ? "SWA85" : "SWA44";
+  if (text.includes("john deere")) return text.includes("5050") ? "JDE50" : "JDE10";
+  if (text.includes("massey")) return "MAS41";
+  if (text.includes("seed drill")) return "SDR01";
+  if (text.includes("harvester")) return "HRV01";
+  if (text.includes("straw reaper") || text.includes("reaper")) return "STR01";
+  return (assetCode || "EQP01").replace(/[^A-Z0-9]/gi, "").slice(0, 5).toUpperCase();
+}
+
 export const POSSIBLE_REPAIR_TYPES = [
   "Engine Overhaul / Oil Leak",
   "Hydraulic Pump / Hose Leak",

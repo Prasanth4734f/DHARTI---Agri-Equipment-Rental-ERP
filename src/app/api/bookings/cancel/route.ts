@@ -39,6 +39,9 @@ export async function POST(req: Request) {
       let penaltyCharged = 0;
 
       if (d.action === "CANCEL") {
+        // Also cancel any active job execution linked to this booking
+        db.prepare("UPDATE job_executions SET status = 'CANCELLED', updated_at = datetime('now') WHERE booking_id = ? AND status NOT IN ('COMPLETED', 'CANCELLED')").run(d.booking_id);
+
         // Check if slot is already assigned (ALLOCATED) and cancellation is <= 4 hours before scheduled slot
         const alloc = db.prepare("SELECT equipment_id, scheduled_date FROM machine_allocations WHERE booking_id = ? AND status = 'ACTIVE'").get(d.booking_id) as {
           equipment_id: number; scheduled_date: string;

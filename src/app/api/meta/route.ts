@@ -7,24 +7,27 @@ export async function GET() {
     const db = getDb();
     const session = await getSession();
 
-    const villages = db.prepare("SELECT * FROM villages ORDER BY name").all();
+    const villages = db.prepare("SELECT id, name, distance_km, bigha_to_acre_factor FROM villages ORDER BY name").all();
+
+    // Unauthenticated callers (e.g. Sign-Up village dropdown) only receive public village names
+    if (!session) {
+      return NextResponse.json({ villages });
+    }
+
     const crops = db.prepare("SELECT * FROM crops ORDER BY id").all();
     const categories = db.prepare("SELECT * FROM equipment_categories ORDER BY id").all();
-    const mechanics = db.prepare("SELECT * FROM mechanics WHERE is_active = 1 ORDER BY name").all();
+    const mechanics = db.prepare("SELECT id, name, specialty, workshop_location, is_active FROM mechanics WHERE is_active = 1 ORDER BY name").all();
     const settingsRows = db.prepare("SELECT key, value FROM system_settings").all() as { key: string; value: string }[];
     const settings: Record<string, string> = {};
     settingsRows.forEach((r) => {
       settings[r.key] = r.value;
     });
 
-    let unreadNotifications = 0;
-    if (session) {
-      const row = db.prepare(`
-        SELECT COUNT(*) as c FROM notifications
-        WHERE is_read = 0 AND (user_id = ? OR role_target = ? OR role_target = 'ALL')
-      `).get(session.userId, session.role) as { c: number };
-      unreadNotifications = row.c;
-    }
+    const row = db.prepare(`
+      SELECT COUNT(*) as c FROM notifications
+      WHERE is_read = 0 AND (user_id = ? OR role_target = ? OR role_target = 'ALL')
+    `).get(session.userId, session.role) as { c: number };
+    const unreadNotifications = row.c;
 
     return NextResponse.json({
       villages,

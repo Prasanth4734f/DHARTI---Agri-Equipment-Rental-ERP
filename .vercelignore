@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.env.local
+.env.*.local
+data/backups
+backups
+data/*.db-shm
+data/*.db-wal
+data/*.db
+tsconfig.tsbuildinfo
+*.log

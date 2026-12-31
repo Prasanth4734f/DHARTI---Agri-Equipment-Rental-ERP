@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { PortalShell, type NavItem } from "./PortalShell";
 import { EmptyState, Modal, StatCard, StatusBadge, Toast } from "./ui";
-import { EQUIPMENT_IMAGES, formatINR } from "@/lib/constants";
+import { EQUIPMENT_IMAGES, getEquipmentImage, formatINR } from "@/lib/constants";
 import type { Lang } from "@/lib/i18n";
 
 interface UserInfo {
@@ -899,7 +899,7 @@ export function OperatorPortal({ user }: { user: UserInfo }) {
                     <div key={j.id} className={`dharti-card overflow-hidden flex flex-col sm:flex-row ${idx === 0 ? "ring-2 ring-limeaccent-400 border-limeaccent-400" : ""}`}>
                       {/* Side Thumbnail */}
                       <div className="sm:w-44 h-36 sm:h-auto shrink-0 relative bg-forest-900">
-                        <img src={EQUIPMENT_IMAGES[j.category_code] || "/images/tractor.jpg"} alt={j.category_name} className="w-full h-full object-cover opacity-85" />
+                        <img src={getEquipmentImage(j.equipment_name, j.equipment_model, j.category_code)} alt={j.category_name} className="w-full h-full object-cover opacity-85" />
                         <div className="absolute inset-0 bg-gradient-to-t from-forest-950/85 via-transparent to-transparent" />
                         <div className="absolute top-2.5 left-2.5 flex items-center gap-1">
                           <span className={`font-mono font-bold text-[10px] px-2 py-0.5 rounded-md border ${

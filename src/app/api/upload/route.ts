@@ -22,15 +22,33 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
     }
 
+    const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
+    const ALLOWED_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
+    const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+
+    if (file.size > MAX_BYTES) {
+      return NextResponse.json({ error: "File too large (max 5 MB)" }, { status: 400 });
+    }
+    const rawExt = (path.extname(file.name) || ".jpg").toLowerCase();
+    const ext = ALLOWED_EXTS.has(rawExt) ? rawExt : "";
+    if (!ext || (file.type && !ALLOWED_MIMES.has(file.type))) {
+      return NextResponse.json({ error: "Only JPG, PNG, and WebP images are allowed" }, { status: 400 });
+    }
+
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-    const ext = path.extname(file.name) || ".jpg";
-    const safeName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext.replace(/[^a-zA-Z0-9.]/g, "")}`;
-    const uploadsDir = path.join(process.cwd(), "public", "uploads");
-    if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
-    fs.writeFileSync(path.join(uploadsDir, safeName), buffer);
-
-    const fileUrl = `/uploads/${safeName}`;
+    const safeName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
+    const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+    let fileUrl = "";
+    if (isServerless) {
+      const mime = file.type || (ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg");
+      fileUrl = `data:${mime};base64,${buffer.toString("base64")}`;
+    } else {
+      const uploadsDir = path.join(process.cwd(), "public", "uploads");
+      if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+      fs.writeFileSync(path.join(uploadsDir, safeName), buffer);
+      fileUrl = `/uploads/${safeName}`;
+    }
 
     if (jobId) {
       const db = getDb();

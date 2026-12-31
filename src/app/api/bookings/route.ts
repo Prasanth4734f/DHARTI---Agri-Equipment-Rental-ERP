@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/auth";
 import { extractBookingWindow, predictCategoryAvailability } from "@/lib/scheduling";
 
 export async function GET(req: Request) {
-  const auth = await requireRole(["OWNER", "MANAGER", "FARMER", "OPERATOR"]);
+  const auth = await requireRole(["OWNER", "MANAGER", "FARMER"]);
   if (auth instanceof NextResponse) return auth;
 
   const { searchParams } = new URL(req.url);
@@ -58,7 +58,7 @@ export async function GET(req: Request) {
   if (conditions.length > 0) {
     sql += " WHERE " + conditions.join(" AND ");
   }
-  sql += " ORDER BY COALESCE(q.queue_position, 99999) ASC, b.created_at ASC";
+  sql += " ORDER BY CASE WHEN b.status = 'CANCELLED' THEN 1 ELSE 0 END ASC, COALESCE(q.queue_position, 99999) ASC, b.created_at ASC";
 
   const bookings = db.prepare(sql).all(...params);
   return NextResponse.json({ bookings });

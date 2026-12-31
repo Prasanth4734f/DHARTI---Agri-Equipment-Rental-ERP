@@ -14,7 +14,7 @@ import {
 } from "recharts";
 import { PortalShell, type NavItem } from "./PortalShell";
 import { EmptyState, Modal, StatCard, StatusBadge, Toast } from "./ui";
-import { EQUIPMENT_IMAGES, formatDate, formatDateTime, formatINR } from "@/lib/constants";
+import { EQUIPMENT_IMAGES, getEquipmentImage, formatDate, formatDateTime, formatINR } from "@/lib/constants";
 import { exportToExcel, exportToPDF } from "@/lib/exportReports";
 
 interface UserInfo {
@@ -1010,7 +1010,7 @@ export function OwnerPortal({ user }: { user: UserInfo }) {
                 >
                   <div className="h-36 w-full relative bg-forest-900 overflow-hidden">
                     <img
-                      src={EQUIPMENT_IMAGES[e.category_code] || "/images/tractor.jpg"}
+                      src={getEquipmentImage(e.name, e.model, e.category_code)}
                       alt={e.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                     />
@@ -1701,7 +1701,7 @@ export function OwnerPortal({ user }: { user: UserInfo }) {
         {selectedEq && (
           <div className="space-y-4 text-xs max-h-[78vh] overflow-y-auto pr-1">
             <div className="rounded-xl overflow-hidden border border-cream-300 relative h-40 bg-forest-900">
-              <img src={EQUIPMENT_IMAGES[selectedEq.category_code] || "/images/tractor.jpg"} alt={selectedEq.name} className="w-full h-full object-cover" />
+              <img src={getEquipmentImage(selectedEq.name, selectedEq.model, selectedEq.category_code)} alt={selectedEq.name} className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-forest-950/85 via-transparent to-transparent" />
               <div className="absolute bottom-3 left-4 text-white">
                 <div className="font-mono text-limeaccent-300 font-bold">{selectedEq.asset_code} · {selectedEq.registration_no || "Unregistered"}</div>

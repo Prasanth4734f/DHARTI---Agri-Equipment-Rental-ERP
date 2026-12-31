@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { syncAllTablesToSupabase } from "@/lib/db";
+import { requireRole } from "@/lib/auth";
 import { flushPendingSyncs, getSupabaseStats, isSupabaseConfigured } from "@/lib/supabase";
 
 export async function GET() {
+  const auth = await requireRole(["OWNER"]);
+  if (auth instanceof NextResponse) return auth;
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ configured: false, ok: false, error: "Not configured" }, { status: 503 });
   }
@@ -16,6 +19,8 @@ export async function GET() {
 }
 
 export async function POST() {
+  const auth = await requireRole(["OWNER"]);
+  if (auth instanceof NextResponse) return auth;
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ configured: false, ok: false, error: "Not configured" }, { status: 503 });
   }

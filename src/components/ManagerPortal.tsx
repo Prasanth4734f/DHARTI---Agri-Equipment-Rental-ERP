@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { PortalShell, type NavItem } from "./PortalShell";
 import { EmptyState, Modal, StatCard, StatusBadge, Toast } from "./ui";
-import { EQUIPMENT_IMAGES, POSSIBLE_REPAIR_TYPES, formatDateTime, formatINR } from "@/lib/constants";
+import { EQUIPMENT_IMAGES, getEquipmentImage, getEquipmentShortCode, POSSIBLE_REPAIR_TYPES, formatDateTime, formatINR } from "@/lib/constants";
 
 interface UserInfo {
   userId: number;
@@ -1531,9 +1531,9 @@ export function ManagerPortal({ user }: { user: UserInfo }) {
               <div key={eq.id} className="dharti-card overflow-hidden text-xs">
                 <button type="button" onClick={() => setRepairHistoryEq(eq)} className="w-full text-left group">
                   <div className="relative h-28 w-full overflow-hidden bg-forest-900">
-                    <img src={EQUIPMENT_IMAGES[eq.category_code] || "/images/tractor.jpg"} alt={eq.name} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                    <img src={getEquipmentImage(eq.name, eq.model, eq.category_code)} alt={eq.name} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
                     <div className="absolute top-2 right-2"><StatusBadge status={eq.status} /></div>
-                    <div className="absolute bottom-1.5 left-2.5 px-2 py-0.5 rounded bg-forest-950/80 text-limeaccent-300 font-mono text-[10px] font-bold">{eq.asset_code}</div>
+                    <div className="absolute bottom-1.5 left-2.5 px-2 py-0.5 rounded bg-forest-950/80 text-limeaccent-300 font-mono text-[10px] font-bold">{getEquipmentShortCode(eq.name, eq.model, eq.asset_code)} · {eq.asset_code}</div>
                   </div>
                 </button>
                 <div className="p-3 space-y-2">
@@ -1583,7 +1583,7 @@ export function ManagerPortal({ user }: { user: UserInfo }) {
             {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
             {(toolsData.tools || []).map((t: any) => (
               <div key={t.id} className="dharti-card overflow-hidden text-xs">
-                <img src={EQUIPMENT_IMAGES[t.tool_type] || "/images/small-tools.jpg"} alt={t.name} className="w-full h-24 object-cover" />
+                <img src={getEquipmentImage(t.name, null, t.tool_type)} alt={t.name} className="w-full h-24 object-cover" />
                 <div className="p-3">
                   <div className="font-mono font-bold text-forest-800">{t.tool_code}</div>
                   <div className="font-semibold mt-0.5 truncate">{t.name}</div>
@@ -3164,7 +3164,7 @@ export function ManagerPortal({ user }: { user: UserInfo }) {
                 value={subAssignForm.mark_outgoing_status}
                 onChange={(e) => setSubAssignForm({ ...subAssignForm, mark_outgoing_status: e.target.value as "ON_LEAVE" | "AVAILABLE" })}
               >
-                <option value="ON_LEAVE">ON_LEAVE (Emergency / Unavailable)</option>
+                <option value="ON_LEAVE">LEAVE (Emergency / Unavailable)</option>
                 <option value="AVAILABLE">AVAILABLE (Reassignable later)</option>
               </select>
             </div>

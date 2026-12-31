@@ -13,7 +13,8 @@ build/
 .env.local
 .env.*.local
 
-# SQLite transient WAL/SHM & local backups
+# SQLite databases, transient WAL/SHM & local backups
+data/*.db
 data/backups/
 backups/
 data/*.db-shm
@@ -25,3 +26,6 @@ tsconfig.tsbuildinfo
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+.vercel
+.env*

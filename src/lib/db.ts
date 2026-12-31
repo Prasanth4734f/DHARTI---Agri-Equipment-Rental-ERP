@@ -1,11 +1,15 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { hashPassword } from "./auth";
 import { INDORE_VILLAGES, PRICING } from "./constants";
 import { pushSyncEvents, pushSyncEventsAwait, type SyncEventPayload } from "./supabase";
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DATA_DIR = IS_SERVERLESS
+  ? path.join(os.tmpdir(), "dharti-data")
+  : path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "dharti.db");
 
 let rawDb: DatabaseSync | null = null;
@@ -73,6 +77,13 @@ function captureMutationEvent(
     // Fallback to raw params payload if row lookup fails
   }
 
+  // Never sync sensitive credentials to external services
+  if (table === "users" && payload && typeof payload === "object" && "password_hash" in payload) {
+    const { password_hash: _omit, ...safePayload } = payload;
+    void _omit;
+    payload = safePayload;
+  }
+
   return {
     entity_table: table,
     action,
@@ -124,13 +135,19 @@ export function getDb(): DatabaseSync {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
-  const uploadsDir = path.join(process.cwd(), "public", "uploads");
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
+  if (!IS_SERVERLESS) {
+    const uploadsDir = path.join(process.cwd(), "public", "uploads");
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
   }
 
   const db = new DatabaseSync(DB_PATH);
-  db.exec("PRAGMA journal_mode = WAL;");
+  try {
+    db.exec("PRAGMA journal_mode = WAL;");
+  } catch {
+    db.exec("PRAGMA journal_mode = DELETE;");
+  }
   db.exec("PRAGMA foreign_keys = ON;");
 
   initializeSchema(db);
@@ -193,11 +210,17 @@ export async function syncAllTablesToSupabase(): Promise<{ synced: number }> {
   for (const table of tables) {
     const rows = rawDb.prepare(`SELECT * FROM ${table}`).all() as Record<string, unknown>[];
     for (const row of rows) {
+      let safeRow = row;
+      if (table === "users" && "password_hash" in row) {
+        const { password_hash: _omit, ...rest } = row;
+        void _omit;
+        safeRow = rest;
+      }
       events.push({
         entity_table: table,
         action: "UPSERT",
-        record_id: row.id != null ? String(row.id) : null,
-        payload: row,
+        record_id: safeRow.id != null ? String(safeRow.id) : null,
+        payload: safeRow,
       });
     }
   }
@@ -1166,6 +1189,7 @@ function seedMasterCatalog(db: DatabaseSync): void {
   insertRole.run("OWNER", "Owner / Super Admin", "Full business intelligence, finance, and system access");
   insertRole.run("MANAGER", "Rental Manager", "Day-to-day bookings, queue, allocations, maintenance, and billing");
   insertRole.run("OPERATOR", "Equipment Operator", "Mobile-first field execution, diesel logs, evidence, and wages");
+  insertRole.run("MECHANIC", "Fleet Mechanic", "Breakdowns, service scheduling, spare parts, and repair tracking");
   insertRole.run("FARMER", "Farmer", "Bilingual self-service bookings, queue status, bills, and confirmations");
 
   const getRoleId = (code: string) =>
@@ -1288,19 +1312,30 @@ function seedMasterCatalog(db: DatabaseSync): void {
     );
   });
 
-  // Initial Farmer profile for testing self-service (NO fake bookings/bills)
+  // Initial Farmer profile for testing self-service (with ₹10,000 demo wallet balance)
   const farmerUserRes = insertUser.run(getRoleId("FARMER"), "Kishanlal Patidar", "farmer@dharti.in", "9826001001", defaultPass, "en");
   const firstVillageId = (db.prepare("SELECT id FROM villages ORDER BY id LIMIT 1").get() as { id: number }).id;
-  db.prepare(`
+  const farmerInsertRes = db.prepare(`
     INSERT INTO farmers (farmer_code, user_id, name, phone, village_id, address, preferred_language)
     VALUES ('FRM-1001', ?, 'Kishanlal Patidar', '9826001001', ?, 'Ward 4, Near Panchayat Bhawan', 'en')
   `).run(Number(farmerUserRes.lastInsertRowid), firstVillageId);
+  db.prepare(`
+    INSERT INTO wallets (owner_type, owner_id, balance)
+    VALUES ('FARMER', ?, 10000)
+  `).run(Number(farmerInsertRes.lastInsertRowid));
 
-  // 8. Mechanics catalog
+  // 8. Mechanics catalog + login accounts
   const insertMech = db.prepare("INSERT INTO mechanics (name, phone, specialty, workshop_location) VALUES (?, ?, ?, ?)");
-  insertMech.run("Bablu Mistri", "9826005001", "Tractor Engine & Hydraulics", "Sanwer Road Workshop");
-  insertMech.run("Imran Shaikh", "9826005002", "Combine Harvester & Thresher", "Depalpur Chowk");
-  insertMech.run("Kailash Sharma", "9826005003", "Electrical, Battery & Pumps", "Mhow Naka");
+  const mechanicSeeds = [
+    { name: "Bablu Mistri", email: "mechanic1@dharti.in", phone: "9826005001", specialty: "Tractor Engine & Hydraulics", location: "Sanwer Road Workshop" },
+    { name: "Imran Shaikh", email: "mechanic2@dharti.in", phone: "9826005002", specialty: "Combine Harvester & Thresher", location: "Depalpur Chowk" },
+    { name: "Kailash Sharma", email: "mechanic3@dharti.in", phone: "9826005003", specialty: "Electrical, Battery & Pumps", location: "Mhow Naka" },
+  ];
+  const mechRoleId = getRoleId("MECHANIC");
+  for (const m of mechanicSeeds) {
+    insertUser.run(mechRoleId, m.name, m.email, m.phone, defaultPass, "en");
+    insertMech.run(m.name, m.phone, m.specialty, m.location);
+  }
 
   // 9. Spare Parts catalog (structural inventory ready for real OUT/IN transactions)
   const insertPart = db.prepare(`

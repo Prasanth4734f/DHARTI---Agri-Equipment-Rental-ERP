@@ -4,7 +4,7 @@ import { adjustWallet, createNotification, getDb, getOrCreateWallet, logAudit, w
 import { requireRole } from "@/lib/auth";
 
 export async function GET(req: Request) {
-  const auth = await requireRole(["OWNER", "MANAGER", "FARMER", "OPERATOR"]);
+  const auth = await requireRole(["OWNER", "MANAGER", "FARMER"]);
   if (auth instanceof NextResponse) return auth;
 
   const { searchParams } = new URL(req.url);
@@ -90,7 +90,7 @@ const walletActionSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const auth = await requireRole(["OWNER", "MANAGER", "FARMER", "OPERATOR"]);
+  const auth = await requireRole(["OWNER", "MANAGER", "FARMER"]);
   if (auth instanceof NextResponse) return auth;
 
   try {

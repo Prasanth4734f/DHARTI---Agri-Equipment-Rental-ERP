@@ -8,7 +8,7 @@ import {
 import { PortalShell, type NavItem } from "./PortalShell";
 import { EmptyState, Modal, StatCard, StatusBadge, Toast } from "./ui";
 import { CameraPhotoPicker } from "./CameraPhotoPicker";
-import { EQUIPMENT_IMAGES, formatDateTime, formatINR } from "@/lib/constants";
+import { EQUIPMENT_IMAGES, getEquipmentImage, formatDateTime, formatINR } from "@/lib/constants";
 import { exportFarmerInvoicePdf } from "@/lib/exportReports";
 import { openLiveRazorpayCheckout } from "@/lib/razorpay";
 import type { Lang } from "@/lib/i18n";
@@ -984,7 +984,7 @@ export function FarmerPortal({ user }: { user: UserInfo }) {
                       <span className="font-mono font-bold text-forest-800">{b.booking_code}</span> · {lang === "hi" ? "कतार" : "Queue"} <b>#{b.queue_position}</b>
                       <div className="font-semibold text-charcoal-900 mt-0.5">{lang === "hi" ? b.category_name_hi : b.category_name} — {b.field_name}</div>
                     </div>
-                    <LocalizedBadge status={b.job_status || b.status} lang={lang} />
+                    <LocalizedBadge status={b.status === "CANCELLED" ? "CANCELLED" : (b.job_status || b.status)} lang={lang} />
                   </div>
                   <BookingStepper status={b.job_status || b.status} lang={lang} />
               {(b.status === "QUEUED" || b.status === "ALLOCATED") && !["IN_PROGRESS", "PAUSED", "COMPLETED", "VERIFIED"].includes(b.job_status) && (
@@ -1033,7 +1033,7 @@ export function FarmerPortal({ user }: { user: UserInfo }) {
                     className="rounded-xl overflow-hidden border border-cream-300 bg-cream-50 hover:border-forest-500 text-left transition group"
                   >
                     <div className="h-24 w-full overflow-hidden bg-forest-900">
-                      <img src={EQUIPMENT_IMAGES[c.code] || "/images/tractor.jpg"} alt={c.name} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                      <img src={getEquipmentImage(c.name, null, c.code)} alt={c.name} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
                     </div>
                     <div className="p-3">
                       <div className="font-bold text-forest-900">{lang === "hi" ? c.name_hi : c.name}</div>
@@ -1124,7 +1124,7 @@ export function FarmerPortal({ user }: { user: UserInfo }) {
                     selected ? "bg-forest-900 text-white border-forest-900 shadow-card-3d ring-2 ring-limeaccent-400" : "bg-white border-cream-300 hover:border-forest-400"
                   }`}
                 >
-                  <img src={EQUIPMENT_IMAGES[c.code] || "/images/tractor.jpg"} alt={c.name} className="w-full h-24 object-cover" />
+                  <img src={getEquipmentImage(c.name, null, c.code)} alt={c.name} className="w-full h-24 object-cover" />
                   <div className="p-3">
                     <div className={`text-xs font-bold ${selected ? "text-limeaccent-300" : "text-forest-900"}`}>{lang === "hi" ? c.name_hi : c.name}</div>
                     <div className="font-display font-extrabold text-lg mt-0.5">₹{c.default_rate}</div>
@@ -1583,7 +1583,7 @@ export function FarmerPortal({ user }: { user: UserInfo }) {
                       onClick={() => {
                         setPayModal({ id: j.invoice_id, invoice_no: j.invoice_no, balance: j.invoice_balance });
                         setGeneratedOtp(null);
-                        setPayForm({ amount: String(j.invoice_balance), method: wallet.balance >= Number(j.invoice_balance) ? "WALLET" : "UPI", upi_ref: "", cashRecipient: "OPERATOR" });
+                        setPayForm({ amount: String(j.invoice_balance), method: wallet.balance >= Number(j.invoice_balance) ? "WALLET" : "CASH", upi_ref: "", cashRecipient: "OPERATOR" });
                       }}
                       className="dharti-btn-lime text-xs py-2.5 flex-1"
                     >
@@ -1727,13 +1727,13 @@ export function FarmerPortal({ user }: { user: UserInfo }) {
                       onClick={() => {
                         setPayModal({ id: inv.id, invoice_no: inv.invoice_no, balance: inv.balance_amount });
                         setGeneratedOtp(null);
-                        setPayForm((p) => ({ ...p, amount: String(inv.balance_amount), method: "UPI", upi_ref: "MANDI-PAY-LATER" }));
+                        setPayForm((p) => ({ ...p, amount: String(inv.balance_amount), method: "CASH", upi_ref: "MANDI-PAY-LATER" }));
                       }}
                       className="dharti-btn-secondary text-xs py-1.5 px-3"
                     >
                       {lang === "hi" ? "बाद में भुगतान" : "Pay Later"}
                     </button>
-                    <button onClick={() => { setPayModal({ id: inv.id, invoice_no: inv.invoice_no, balance: inv.balance_amount }); setGeneratedOtp(null); setPayForm({ amount: String(inv.balance_amount), method: wallet.balance >= Number(inv.balance_amount) ? "WALLET" : "UPI", upi_ref: "", cashRecipient: "OPERATOR" }); }} className="dharti-btn-lime text-xs py-1.5 px-3">
+                    <button onClick={() => { setPayModal({ id: inv.id, invoice_no: inv.invoice_no, balance: inv.balance_amount }); setGeneratedOtp(null); setPayForm({ amount: String(inv.balance_amount), method: wallet.balance >= Number(inv.balance_amount) ? "WALLET" : "CASH", upi_ref: "", cashRecipient: "OPERATOR" }); }} className="dharti-btn-lime text-xs py-1.5 px-3">
                       <CreditCard className="w-3.5 h-3.5" /> {lang === "hi" ? "भुगतान करें" : "Pay Now"}
                     </button>
                   </div>
@@ -1856,7 +1856,7 @@ export function FarmerPortal({ user }: { user: UserInfo }) {
                         : (lang === "hi" ? "अन्य कृषि उपकरण" : "Other Farm Tools");
                 return (
                   <div key={tt.tool_type} className="rounded-2xl overflow-hidden border border-cream-300 bg-cream-50 flex flex-col justify-between">
-                    <img src={EQUIPMENT_IMAGES[tt.tool_type] || "/images/small-tools.jpg"} alt={typeTitle} className="w-full h-36 object-cover" />
+                    <img src={getEquipmentImage(typeTitle, null, tt.tool_type)} alt={typeTitle} className="w-full h-36 object-cover" />
                     <div className="p-4 text-xs space-y-2.5">
                       <div className="flex justify-between items-start gap-2">
                         <div>
@@ -1983,7 +1983,7 @@ export function FarmerPortal({ user }: { user: UserInfo }) {
                         onClick={() => {
                           setPayModal({ id: r.invoice_id, invoice_no: r.invoice_no, balance: r.invoice_balance });
                           setGeneratedOtp(null);
-                          setPayForm((p) => ({ ...p, amount: String(r.invoice_balance), method: "UPI", upi_ref: "" }));
+                          setPayForm((p) => ({ ...p, amount: String(r.invoice_balance), method: "CASH", upi_ref: "" }));
                         }}
                         className="dharti-btn-lime text-xs py-1.5 px-3"
                       >
@@ -2142,10 +2142,8 @@ export function FarmerPortal({ user }: { user: UserInfo }) {
             <div>
               <label className="dharti-label">{lang === "hi" ? "माध्यम" : "Method"}</label>
               <select className="dharti-input" value={payForm.method} onChange={(e) => setPayForm({ ...payForm, method: e.target.value })}>
-                <option value="RAZORPAY">Razorpay (UPI / Card / NetBanking)</option>
-                <option value="WALLET">{lang === "hi" ? `किसान वॉलेट (${formatINR(wallet.balance)})` : `Farmer Wallet (${formatINR(wallet.balance)})`}</option>
-                <option value="UPI">UPI</option>
-                <option value="CASH">{lang === "hi" ? "नकद (Cash)" : "Cash"}</option>
+                <option value="WALLET">{lang === "hi" ? `किसान वॉलेट (${formatINR(wallet.balance)})` : `Debit from Wallet (${formatINR(wallet.balance)})`}</option>
+                <option value="CASH">{lang === "hi" ? "नकद (Cash on Spot - OTP)" : "Cash on Spot (Operator OTP)"}</option>
               </select>
             </div>
           </div>
@@ -2156,52 +2154,35 @@ export function FarmerPortal({ user }: { user: UserInfo }) {
           )}
           {payForm.method === "UPI" && <div><label className="dharti-label">{lang === "hi" ? "UPI संदर्भ / UTR" : "UPI Ref / UTR"}</label><input className="dharti-input" value={payForm.upi_ref} onChange={(e) => setPayForm({ ...payForm, upi_ref: e.target.value })} /></div>}
           {payForm.method === "CASH" && (
-            <div className="space-y-3 p-3 rounded-xl bg-amber-50 border border-amber-200">
-              <div>
-                <label className="dharti-label">{lang === "hi" ? "नकद किसे दे रहे हैं?" : "Pay Cash To"}</label>
-                <div className="grid grid-cols-2 gap-2 mt-1">
-                  <button
-                    type="button"
-                    onClick={() => setPayForm({ ...payForm, cashRecipient: "OPERATOR" })}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold border transition ${payForm.cashRecipient === "OPERATOR" ? "bg-forest-900 text-limeaccent-300 border-forest-900" : "bg-white text-charcoal-700 border-cream-300"}`}
-                  >
-                    {lang === "hi" ? "ऑपरेटर को दें" : "Pay for Operator"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPayForm({ ...payForm, cashRecipient: "MANAGER" })}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold border transition ${payForm.cashRecipient === "MANAGER" ? "bg-forest-900 text-limeaccent-300 border-forest-900" : "bg-white text-charcoal-700 border-cream-300"}`}
-                  >
-                    {lang === "hi" ? "प्रबंधक को दें" : "Pay for Manager"}
-                  </button>
-                </div>
+            <div className="space-y-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
+              <div className="font-bold">
+                {lang === "hi" ? "नकद भुगतान (ऑपरेटर OTP प्रक्रिया)" : "Cash on Spot — Operator OTP Flow"}
               </div>
-              {generatedOtp && generatedOtp.invoiceNo === payModal?.invoice_no && (
-                <div className="p-3 rounded-xl bg-white border-2 border-forest-700 text-center space-y-1">
-                  <div className="text-[11px] font-semibold text-charcoal-600">
-                    {lang === "hi"
-                      ? `यह OTP ${generatedOtp.recipientRole === "OPERATOR" ? "ऑपरेटर" : "प्रबंधक"} को बताएं:`
-                      : `Share this 6-digit OTP with ${generatedOtp.recipientRole === "OPERATOR" ? "Operator" : "Manager"}:`}
-                  </div>
-                  <div className="font-mono font-extrabold text-2xl tracking-[0.25em] text-forest-900">{generatedOtp.otpCode}</div>
-                  <div className="text-[10px] text-emerald-700 font-semibold">
-                    {lang === "hi" ? "OTP सत्यापन के बाद बिल स्वतः PAID हो जाएगा।" : "Bill will be marked PAID once they enter this OTP."}
-                  </div>
-                </div>
-              )}
+              <ol className="list-decimal list-inside space-y-1 text-[11px] text-amber-900">
+                <li>{lang === "hi" ? "ऑपरेटर को नकद राशि दें।" : "Hand over the cash amount to the Operator on spot."}</li>
+                <li>{lang === "hi" ? "ऑपरेटर अपने पोर्टल से 'Send Cash OTP' दबाएंगे।" : "The Operator clicks 'Send Cash OTP' in their portal."}</li>
+                <li>{lang === "hi" ? "आपको Notifications में 4-अंकों का OTP मिलेगा।" : "You will receive a 4-digit OTP in your Notifications."}</li>
+                <li>{lang === "hi" ? "वह OTP ऑपरेटर को बताएं — सत्यापन के बाद बिल PAID हो जाएगा।" : "Share that OTP with the Operator to mark the job PAID."}</li>
+              </ol>
             </div>
           )}
-          <button
-            type="submit"
-            disabled={payForm.method === "WALLET" && Number(payForm.amount || 0) > wallet.balance}
-            className="dharti-btn-lime w-full disabled:opacity-50"
-          >
-            {payForm.method === "WALLET"
-              ? (lang === "hi" ? "वॉलेट से भुगतान करें" : "Pay from Wallet")
-              : payForm.method === "CASH"
-                ? (lang === "hi" ? "नकद भुगतान OTP बनाएं" : "Generate Cash OTP")
-                : (lang === "hi" ? "भुगतान दर्ज करें" : "Confirm Payment")}
-          </button>
+          {payForm.method === "WALLET" ? (
+            <button
+              type="submit"
+              disabled={Number(payForm.amount || 0) > wallet.balance}
+              className="dharti-btn-lime w-full disabled:opacity-50"
+            >
+              {lang === "hi" ? "वॉलेट से भुगतान करें" : "Pay from Wallet"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setPayModal(null)}
+              className="dharti-btn-lime w-full"
+            >
+              {lang === "hi" ? "OTP के लिए Notifications देखें" : "Check Notifications for OTP"}
+            </button>
+          )}
         </form>
       </Modal>
 

@@ -4,7 +4,7 @@ import { getDb, logAudit, withTransaction } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 
 export async function GET() {
-  const auth = await requireRole(["OWNER", "MANAGER"]);
+  const auth = await requireRole(["OWNER", "MANAGER", "MECHANIC"]);
   if (auth instanceof NextResponse) return auth;
 
   const db = getDb();

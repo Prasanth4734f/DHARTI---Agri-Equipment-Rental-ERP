@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { PortalShell, type NavItem } from "./PortalShell";
 import { EmptyState, Modal, StatCard, StatusBadge, Toast } from "./ui";
-import { EQUIPMENT_IMAGES, POSSIBLE_REPAIR_TYPES, formatDateTime, formatINR } from "@/lib/constants";
+import { EQUIPMENT_IMAGES, getEquipmentImage, POSSIBLE_REPAIR_TYPES, formatDateTime, formatINR } from "@/lib/constants";
 import type { Lang } from "@/lib/i18n";
 
 interface UserInfo {
@@ -425,7 +425,7 @@ export function MechanicPortal({ user }: { user: UserInfo }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {equipment.map((eq) => (
             <div key={eq.id} className="dharti-card overflow-hidden text-xs">
-              <img src={EQUIPMENT_IMAGES[eq.category_code] || "/images/tractor.jpg"} alt={eq.name} className="w-full h-24 object-cover" />
+              <img src={getEquipmentImage(eq.name, eq.model, eq.category_code)} alt={eq.name} className="w-full h-24 object-cover" />
               <div className="p-3 space-y-2">
                 <div className="flex justify-between items-start gap-1">
                   <div>

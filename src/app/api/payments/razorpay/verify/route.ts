@@ -36,12 +36,10 @@ export async function POST(req: Request) {
     const d = parsed.data;
     const keySecret = process.env.RAZORPAY_KEY_SECRET || "";
 
-    if (keySecret && d.mode === "LIVE") {
-      if (!d.razorpay_signature || !verifySignature(d.razorpay_order_id, d.razorpay_payment_id, d.razorpay_signature, keySecret)) {
+    if (keySecret) {
+      if (d.mode !== "LIVE" || !d.razorpay_signature || !verifySignature(d.razorpay_order_id, d.razorpay_payment_id, d.razorpay_signature, keySecret)) {
         return NextResponse.json({ error: "Invalid Razorpay payment signature" }, { status: 400 });
       }
-    } else if (keySecret && !d.razorpay_order_id.startsWith("order_demo_")) {
-      return NextResponse.json({ error: "Live payment verification requires LIVE mode and valid signature" }, { status: 400 });
     }
 
     const modeTag = "Razorpay";
